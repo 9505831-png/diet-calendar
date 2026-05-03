@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ダイエットカレンダー</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #fdf4ff 0%, #eff6ff 50%, #f0fdf4 100%);
+      font-family: 'Segoe UI', sans-serif;
+      color: #1e293b;
+    }
+
+    /* ── ヘッダー ── */
+    header {
+      background: linear-gradient(135deg, #f472b6 0%, #a78bfa 50%, #60a5fa 100%);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 4px 16px rgba(167,139,250,0.35);
+    }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.25);
+      border: 2px solid rgba(255,255,255,0.5);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      backdrop-filter: blur(4px);
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.4); transform: scale(1.08); }
+
+    #month-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: white;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    }
+
+    /* ── 凡例 ── */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: white;
+      border-bottom: 2px solid #f1f5f9;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; color: #64748b; }
+    .legend-badge {
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.72rem;
+    }
+    .badge-◎ { background: #bbf7d0; color: #15803d; }
+    .badge-〇 { background: #bfdbfe; color: #1d4ed8; }
+    .badge-△ { background: #fef08a; color: #a16207; }
+    .badge-× { background: #fecaca; color: #b91c1c; }
+
+    /* ── カレンダー ── */
+    .calendar-wrap { padding: 12px; }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .weekday {
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 8px 2px;
+      border-radius: 8px;
+      letter-spacing: 0.03em;
+    }
+    .weekday.sun { color: #f43f5e; background: #fff1f2; }
+    .weekday.sat { color: #6366f1; background: #eef2ff; }
+    .weekday:not(.sun):not(.sat) { color: #64748b; background: white; }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    /* ── 日付セル ── */
+    .day-cell {
+      background: white;
+      border: 2px solid #f1f5f9;
+      border-radius: 14px;
+      padding: 10px 8px 10px;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: box-shadow 0.15s, transform 0.1s;
+    }
+    .day-cell:not(.other-month):not(.future):hover {
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      transform: translateY(-1px);
+    }
+    .day-cell.sun  { border-color: #fecdd3; }
+    .day-cell.sat  { border-color: #c7d2fe; }
+    .day-cell.other-month {
+      background: #fafafa;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .day-cell.future {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      pointer-events: none;
+    }
+    .day-cell.today {
+      border-color: #fbbf24;
+      border-width: 2px;
+      background: #fffbeb;
+    }
+
+    /* 日付数字 */
+    .day-num {
+      font-size: 1rem;
+      font-weight: 800;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0;
+      color: #334155;
+    }
+    .day-cell.today .day-num {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: white;
+      box-shadow: 0 2px 8px rgba(251,191,36,0.5);
+    }
+    .day-cell.sun:not(.future) .day-num { color: #f43f5e; }
+    .day-cell.sat:not(.future) .day-num { color: #6366f1; }
+    .day-cell.future .day-num { color: #cbd5e1; }
+
+    /* ── 横並び2セクション ── */
+    .day-body {
+      display: flex;
+      flex-direction: row;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .v-divider {
+      width: 1px;
+      background: #f1f5f9;
+      flex-shrink: 0;
+      border-radius: 1px;
+    }
+
+    .section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 4px 6px;
+      border-radius: 8px;
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .section-label.meal     { background: #fff7ed; color: #ea580c; }
+    .section-label.exercise { background: #ecfeff; color: #0891b2; }
+    .day-cell.future .section-label { background: #f1f5f9; color: #94a3b8; }
+
+    /* ドロップダウン */
+    .mark-select {
+      width: 100%;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      background: #f8fafc;
+      color: #94a3b8;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+      flex: 1;
+      text-align: center;
+    }
+    .mark-select:focus { border-color: #a78bfa; }
+
+    .mark-select[data-val="◎"] { background: #bbf7d0; border-color: #22c55e; color: #15803d; }
+    .mark-select[data-val="〇"] { background: #bfdbfe; border-color: #3b82f6; color: #1d4ed8; }
+    .mark-select[data-val="△"] { background: #fef08a; border-color: #eab308; color: #a16207; }
+    .mark-select[data-val="×"] { background: #fecaca; border-color: #ef4444; color: #b91c1c; }
+
+    /* 未来日 */
+    .future-dash {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e2e8f0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+  <span id="month-title"></span>
+  <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="legend-badge badge-◎">◎</span>完璧</div>
+  <div class="legend-item"><span class="legend-badge badge-〇">〇</span>良い</div>
+  <div class="legend-item"><span class="legend-badge badge-△">△</span>まあまあ</div>
+  <div class="legend-item"><span class="legend-badge badge-×">×</span>NG</div>
+</div>
+
+<div class="calendar-wrap">
+  <div class="weekdays">
+    <div class="weekday sun">日</div>
+    <div class="weekday">月</div>
+    <div class="weekday">火</div>
+    <div class="weekday">水</div>
+    <div class="weekday">木</div>
+    <div class="weekday">金</div>
+    <div class="weekday sat">土</div>
+  </div>
+  <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+
+<script>
+  const MARKS = ['◎', '〇', '△', '×'];
+  const SECTIONS = [
+    { key: 'meal',     label: '🍽 食事', cls: 'meal' },
+    { key: 'exercise', label: '🏃 運動', cls: 'exercise' },
+  ];
+
+  let current = new Date();
+  current = new Date(current.getFullYear(), current.getMonth(), 1);
+
+  const todayMidnight = (() => {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  })();
+
+  function storageKey(y, m, d, type) {
+    return `diet_${y}_${String(m+1).padStart(2,'0')}_${String(d).padStart(2,'0')}_${type}`;
+  }
+
+  function getMark(y, m, d, type) {
+    return localStorage.getItem(storageKey(y, m, d, type)) || '';
+  }
+
+  function renderCalendar() {
+    const year  = current.getFullYear();
+    const month = current.getMonth();
+    document.getElementById('month-title').textContent = `${year}年 ${month + 1}月`;
+
+    const grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+
+    const firstDow   = new Date(year, month, 1).getDay();
+    const daysInMo   = new Date(year, month + 1, 0).getDate();
+    const daysInPrev = new Date(year, month, 0).getDate();
+    const totalCells = Math.ceil((firstDow + daysInMo) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
+      let day, cy, cm, isOther = false;
+
+      if (i < firstDow) {
+        day = daysInPrev - firstDow + i + 1;
+        cm = month - 1; cy = year;
+        if (cm < 0) { cm = 11; cy--; }
+        isOther = true;
+      } else if (i >= firstDow + daysInMo) {
+        day = i - firstDow - daysInMo + 1;
+        cm = month + 1; cy = year;
+        if (cm > 11) { cm = 0; cy++; }
+        isOther = true;
+      } else {
+        day = i - firstDow + 1;
+        cm = month; cy = year;
+      }
+
+      const dow      = i % 7;
+      const cellDate = new Date(cy, cm, day);
+      const isToday  = cellDate.getTime() === todayMidnight.getTime();
+      const isFuture = !isOther && cellDate > todayMidnight;
+
+      const cell = document.createElement('div');
+      cell.className = ['day-cell',
+        isOther  ? 'other-month' : '',
+        isFuture ? 'future'      : '',
+        isToday  ? 'today'       : '',
+        dow === 0 ? 'sun'        : '',
+        dow === 6 ? 'sat'        : '',
+      ].filter(Boolean).join(' ');
+
+      // 日付番号
+      const numEl = document.createElement('div');
+      numEl.className = 'day-num';
+      numEl.textContent = day;
+      cell.appendChild(numEl);
+
+      if (isFuture) {
+        const dash = document.createElement('div');
+        dash.className = 'future-dash';
+        dash.textContent = '—';
+        cell.appendChild(dash);
+      } else if (!isOther) {
+        // 横並び2列
+        const body = document.createElement('div');
+        body.className = 'day-body';
+
+        SECTIONS.forEach((sec, si) => {
+          if (si > 0) {
+            const vd = document.createElement('div');
+            vd.className = 'v-divider';
+            body.appendChild(vd);
+          }
+
+          const section = document.createElement('div');
+          section.className = 'section';
+
+          const lbl = document.createElement('div');
+          lbl.className = `section-label ${sec.cls}`;
+          lbl.textContent = sec.label;
+          section.appendChild(lbl);
+
+          const selected = getMark(cy, cm, day, sec.key);
+          const sel = document.createElement('select');
+          sel.className = 'mark-select';
+          sel.dataset.val = selected;
+
+          const blank = document.createElement('option');
+          blank.value = '';
+          blank.textContent = '—';
+          sel.appendChild(blank);
+
+          MARKS.forEach(mark => {
+            const opt = document.createElement('option');
+            opt.value = mark;
+            opt.textContent = mark;
+            if (mark === selected) opt.selected = true;
+            sel.appendChild(opt);
+          });
+
+          sel.addEventListener('change', () => {
+            const val = sel.value;
+            const key = storageKey(cy, cm, day, sec.key);
+            if (val) localStorage.setItem(key, val);
+            else localStorage.removeItem(key);
+            sel.dataset.val = val;
+          });
+
+          section.appendChild(sel);
+          body.appendChild(section);
+        });
+
+        cell.appendChild(body);
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+
+  function changeMonth(delta) {
+    current.setMonth(current.getMonth() + delta);
+    renderCalendar();
+  }
+
+  renderCalendar();
+</script>
+</body>
+</html>
